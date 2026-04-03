@@ -8,8 +8,7 @@ const INITIAL_MESSAGES = [
 const SNAP_CLOSE = 0.2
 const SNAP_EXPANDED = 0.72
 
-function ChatPanel() {
-  const [isOpen, setIsOpen] = useState(false)
+function ChatPanel({ isOpen, setIsOpen }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [messages, setMessages] = useState(INITIAL_MESSAGES)
   const [input, setInput] = useState('')
@@ -41,16 +40,31 @@ function ChatPanel() {
     }
   }
 
-  function handleOpen() {
-    setIsOpen(true)
-    setIsExpanded(false)
-    panelRef.current.style.height = ''
-  }
+  // Écoute le clavier virtuel via visualViewport (iOS + Android)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv || !isOpen) return
+
+    function onViewportResize() {
+      if (!panelRef.current) return
+      const available = vv.height
+      const current = panelRef.current.offsetHeight
+      if (current > available * 0.95) {
+        panelRef.current.style.height = `${available * 0.95}px`
+      }
+    }
+
+    vv.addEventListener('resize', onViewportResize)
+    return () => vv.removeEventListener('resize', onViewportResize)
+  }, [isOpen])
+
+  useEffect(() => {
+    if (panelRef.current) panelRef.current.style.height = ''
+    if (!isOpen) setIsExpanded(false)
+  }, [isOpen])
 
   function handleClose() {
     setIsOpen(false)
-    setIsExpanded(false)
-    panelRef.current.style.height = ''
   }
 
   function onDragStart(e) {
@@ -107,17 +121,8 @@ function ChatPanel() {
   }
 
   return (
-    <>
-      <button
-        className={`chat-fab${isOpen ? ' chat-fab--active' : ''}`}
-        onClick={isOpen ? handleClose : handleOpen}
-        aria-label={isOpen ? 'Fermer le chat' : 'Ouvrir le chat'}
-      >
-        {isOpen ? '✕' : '💬'}
-      </button>
-
-      <div
-        ref={panelRef}
+    <div
+      ref={panelRef}
         className={`chat-panel${isOpen ? ' open' : ''}${isExpanded ? ' expanded' : ''}`}
       >
         <div
@@ -127,10 +132,6 @@ function ChatPanel() {
         >
           <div className="chat-handle" aria-hidden="true" />
           <div className="chat-header-row">
-            <div className="chat-header-info">
-              <span className="chat-header-icon">✈</span>
-              <span className="chat-header-title">Assistant Voyage</span>
-            </div>
             <div className="chat-header-actions">
               <button
                 className="chat-action-btn"
@@ -179,7 +180,6 @@ function ChatPanel() {
           </button>
         </div>
       </div>
-    </>
   )
 }
 
